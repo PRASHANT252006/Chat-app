@@ -5,7 +5,7 @@ import { socket } from "../socket.js";
 const formatTime = (value) =>
   new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-const ChatWindow = ({ conversationId, meId, incoming, onSent, onError }) => {
+const ChatWindow = ({ conversationId, meId, incoming, focus, onSent, onError }) => {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
@@ -14,6 +14,8 @@ const ChatWindow = ({ conversationId, meId, incoming, onSent, onError }) => {
   const lastStartRef = useRef(0);
   const stopTimerRef = useRef(null);
   const typingActiveRef = useRef(false);
+  const pendingFocus = useRef(null);
+  const [flashId, setFlashId] = useState(null);
 
   const stopTyping = () => {
     clearTimeout(stopTimerRef.current);
@@ -54,7 +56,25 @@ const ChatWindow = ({ conversationId, meId, incoming, onSent, onError }) => {
     );
   }, [incoming]);
 
+  const tryFocus = () => {
+    const id = pendingFocus.current;
+    if (!id) return false;
+    const el = document.getElementById(`msg-${id}`);
+    if (!el) return false;
+    el.scrollIntoView({ block: "center" });
+    pendingFocus.current = null;
+    setFlashId(id);
+    setTimeout(() => setFlashId(null), 2000);
+    return true;
+  };
+
   useEffect(() => {
+    pendingFocus.current = focus ? focus.id : null;
+    tryFocus();
+  }, [focus, conversationId]);
+
+  useEffect(() => {
+    if (tryFocus()) return;
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
@@ -116,7 +136,11 @@ const ChatWindow = ({ conversationId, meId, incoming, onSent, onError }) => {
         {messages.map((m) => (
           <div
             key={m._id}
-            className={m.sender?._id === meId ? "msg mine" : "msg"}
+            id={`msg-${m._id}`}
+            className={
+              (m.sender?._id === meId ? "msg mine" : "msg") +
+              (flashId === m._id ? " flash" : "")
+            }
           >
             <span className="msg-text">{m.text}</span>
             <span className="msg-time">{formatTime(m.createdAt)}</span>

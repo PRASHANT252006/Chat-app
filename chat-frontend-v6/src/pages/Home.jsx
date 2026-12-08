@@ -16,6 +16,7 @@ const Home = () => {
   const [conversations, setConversations] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [incoming, setIncoming] = useState(null);
+  const [focus, setFocus] = useState(null);
   const [onlineIds, setOnlineIds] = useState(new Set());
   const [typingMap, setTypingMap] = useState({});
   const [error, setError] = useState("");
@@ -165,12 +166,19 @@ const Home = () => {
 
   const selectChat = (id) => {
     setError("");
+    setFocus(null);
     setActiveId(id);
     const target = conversationsRef.current.find((c) => c._id === id);
     if (target && target.unreadCount > 0) markRead(id);
   };
 
+  const openMessage = (conversationId, messageId) => {
+    selectChat(conversationId);
+    setFocus({ id: messageId, key: Date.now() });
+  };
+
   const openUser = async (other) => {
+    setFocus(null);
     setError("");
     try {
       const conversation = await createConversationRequest(other._id);
@@ -210,6 +218,7 @@ const Home = () => {
         onlineIds={onlineIds}
         onOpenChat={selectChat}
         onOpenUser={openUser}
+        onOpenMessage={openMessage}
         onLogout={clearUser}
         onError={handleError}
       />
@@ -235,6 +244,7 @@ const Home = () => {
               conversationId={active.id}
               meId={user._id}
               incoming={incoming}
+              focus={focus}
               onSent={moveToTop}
               onError={handleError}
             />

@@ -8,6 +8,7 @@ const loginLimiter = rateLimit(
     5,
     60,
     (req) => `${req.ip}:${String(req.body.email || '').trim().toLowerCase()}`
+    //example :192.168.1.10:prashant@gmail.com
 );
 
 const registerLimiter = rateLimit(

@@ -7,7 +7,7 @@ const rateLimit = (name, limit, windowSeconds, keyFn) => {
     return async (req, res, next) => {
         try {
             const key = `rl:${name}:${keyFn(req)}`;
-
+//rl:login:aaa.aaa.a.aa:xyzz@gmail.com
             const count = await redisClient.incr(key);
 
             if (count === 1) {
@@ -28,5 +28,9 @@ const rateLimit = (name, limit, windowSeconds, keyFn) => {
         }
     };
 };
+
+
+
+
 
 module.exports = rateLimit;

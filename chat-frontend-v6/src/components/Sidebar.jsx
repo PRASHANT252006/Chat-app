@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import Avatar from "./Avatar.jsx";
-import { getUsersRequest } from "../api.js";
+import { getUsersRequest, searchMessagesRequest } from "../api.js";
+
+const formatDate = (value) =>
+  new Date(value).toLocaleDateString([], { day: "numeric", month: "short" });
 
 const Sidebar = ({
   me,
@@ -10,17 +13,19 @@ const Sidebar = ({
   onlineIds,
   onOpenChat,
   onOpenUser,
+  onOpenMessage,
   onLogout,
   onError,
 }) => {
+  const [mode, setMode] = useState("people");
   const [search, setSearch] = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const term = search.trim();
 
   useEffect(() => {
+    setResults([]);
     if (!term) {
-      setResults([]);
       setSearching(false);
       return undefined;
     }
@@ -28,7 +33,10 @@ const Sidebar = ({
     setSearching(true);
     const timer = setTimeout(async () => {
       try {
-        const data = await getUsersRequest(term);
+        const data =
+          mode === "people"
+            ? await getUsersRequest(term)
+            : await searchMessagesRequest(term);
         if (!ignore) setResults(data);
       } catch (err) {
         if (!ignore) onError(err);
@@ -40,31 +48,64 @@ const Sidebar = ({
       ignore = true;
       clearTimeout(timer);
     };
-  }, [term]);
+  }, [term, mode]);
 
   const openUser = (u) => {
     setSearch("");
     onOpenUser(u);
   };
 
+  const openMessage = (m) => {
+    setSearch("");
+    onOpenMessage(String(m.conversation), m._id);
+  };
+
+  const renderPeople = () =>
+    results.map((u) => (
+      <button key={u._id} className="row" onClick={() => openUser(u)}>
+        <Avatar
+          src={u.avatar}
+          name={u.username}
+          size={40}
+          online={onlineIds.has(String(u._id))}
+        />
+        <div className="row-text">
+          <strong>{u.username}</strong>
+          <span>Start a chat</span>
+        </div>
+      </button>
+    ));
+
+  const renderMessages = () =>
+    results.map((m) => {
+      const chat = items.find((item) => item.id === String(m.conversation));
+      return (
+        <button key={m._id} className="row" onClick={() => openMessage(m)}>
+          <Avatar
+            src={chat?.other.avatar}
+            name={chat?.other.username || "Chat"}
+            size={40}
+          />
+          <div className="row-text">
+            <strong>{chat ? chat.other.username : "Chat"}</strong>
+            <span>{m.text}</span>
+          </div>
+          <span className="result-time">{formatDate(m.createdAt)}</span>
+        </button>
+      );
+    });
+
   const renderList = () => {
     if (term) {
       if (searching) return <p className="side-note">Searching...</p>;
-      if (results.length === 0) return <p className="side-note">No people found</p>;
-      return results.map((u) => (
-        <button key={u._id} className="row" onClick={() => openUser(u)}>
-          <Avatar
-            src={u.avatar}
-            name={u.username}
-            size={40}
-            online={onlineIds.has(String(u._id))}
-          />
-          <div className="row-text">
-            <strong>{u.username}</strong>
-            <span>Start a chat</span>
-          </div>
-        </button>
-      ));
+      if (results.length === 0) {
+        return (
+          <p className="side-note">
+            {mode === "people" ? "No people found" : "No messages found"}
+          </p>
+        );
+      }
+      return mode === "people" ? renderPeople() : renderMessages();
     }
     if (loading) return <p className="side-note">Loading chats...</p>;
     if (items.length === 0) {
@@ -113,9 +154,25 @@ const Sidebar = ({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search people by username"
-          aria-label="Search people by username"
+          placeholder={mode === "people" ? "Search people by username" : "Search messages"}
+          aria-label={mode === "people" ? "Search people by username" : "Search messages"}
         />
+        <div className="tabs">
+          <button
+            type="button"
+            className={mode === "people" ? "tab active" : "tab"}
+            onClick={() => setMode("people")}
+          >
+            People
+          </button>
+          <button
+            type="button"
+            className={mode === "messages" ? "tab active" : "tab"}
+            onClick={() => setMode("messages")}
+          >
+            Messages
+          </button>
+        </div>
       </div>
       <div className="side-list">{renderList()}</div>
     </aside>

@@ -1,6 +1,7 @@
 const express = require("express")
 const jwt = require('jsonwebtoken')
 const mongoose = require('mongoose')
+const { setupElastic } = require('./utils/elastic.js')
 const { addUser, deleteUser, getOnlineUserIds,clearPresence } = require('./server/presence.js')
 const { checkConversationAccess } = require('./utils/checkConversationAccess.js')
 const cookie = require('cookie')
@@ -115,6 +116,7 @@ const connection = async () => {
         console.log("Connection successful!!!!")
         await connectRedis();
         await clearPresence();
+        await setupElastic()
         server.listen(port, () => {
             console.log('Server running on port', port)
         })

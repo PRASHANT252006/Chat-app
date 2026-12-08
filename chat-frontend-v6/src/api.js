@@ -97,3 +97,6 @@ export const refreshAccessRequest = () => refreshAccess();
 
 export const markMessagesReadRequest = (conversationId) =>
   request(`/markMessagesRead/${conversationId}`, { method: "PATCH" });
+
+export const searchMessagesRequest = (q) =>
+  request(`/searchMessages?q=${encodeURIComponent(q)}`);

@@ -1,5 +1,6 @@
 const { customApiError } = require('../error/customApiError.js');
 const Message = require('../models/message.js');
+const { esClient, indexMessage, MESSAGE_INDEX } = require('../utils/elastic.js');
 const Conversation = require('../models/conversation.js');
 const {checkConversationAccess}=require('../utils/checkConversationAccess.js')
 
@@ -38,7 +39,7 @@ const sendMessage = async (req, res) => {
 
     found.lastMessage = created._id;
     await found.save();
-
+indexMessage(created);
     await created.populate('sender', 'username avatar');
 
  // Get Socket.IO instance
@@ -82,5 +83,58 @@ return res.status(200).json({
     unreadCount: 0
 });
 };
+const searchMessages = async (req, res) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
 
-module.exports = { getMessages, sendMessage, markMessagesRead };
+    if (!q || q.length > 100) {
+        throw new customApiError(400, 'Search text must be 1 to 100 characters');
+    }
+
+    const mine = await Conversation.find({ participants: req.user._id }).select('_id').lean();
+    const conversationIds = mine.map((c) => String(c._id));
+
+    if (conversationIds.length === 0) {
+        return res.status(200).json([]);
+    }
+
+    let result;
+    try {
+        result = await esClient.search({
+            index: MESSAGE_INDEX,
+            size: 20,
+            query: {
+                bool: {
+                    must: [
+                        {
+                            bool: {
+                                should: [
+                                    { match: { text: { query: q, fuzziness: 'AUTO' } } },
+                                    { match_phrase_prefix: { text: { query: q } } }
+                                ],
+                                minimum_should_match: 1
+                            }
+                        }
+                    ],
+                    filter: [{ terms: { conversation: conversationIds } }]
+                }
+            }
+        });
+    } catch (error) {
+        console.log('Elastic search error:', error.message);
+        throw new customApiError(503, 'Search is not available right now');
+    }
+
+    const hitIds = result.hits.hits.map((h) => h._id);
+    if (hitIds.length === 0) {
+        return res.status(200).json([]);
+    }
+
+    const messages = await Message.find({ _id: { $in: hitIds } })
+        .populate('sender', 'username avatar');
+
+    const order = new Map(hitIds.map((id, index) => [id, index]));
+    messages.sort((a, b) => order.get(String(a._id)) - order.get(String(b._id)));
+
+    return res.status(200).json(messages);
+};
+module.exports = { getMessages, sendMessage, markMessagesRead, searchMessages };
