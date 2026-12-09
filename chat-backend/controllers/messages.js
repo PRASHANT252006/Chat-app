@@ -3,8 +3,8 @@ const Message = require('../models/message.js');
 const { esClient, indexMessage, MESSAGE_INDEX } = require('../utils/elastic.js');
 const Conversation = require('../models/conversation.js');
 const {checkConversationAccess}=require('../utils/checkConversationAccess.js')
-
-
+const {saveAndDeliverMessage}=require('../services/message.services.js')
+const { uploadOnCloudinary } = require('../utils/cloudinary.js');
 const getMessages = async (req, res) => {
     const { conversationId } = req.params;
 
@@ -18,46 +18,52 @@ const getMessages = async (req, res) => {
 };
 
 const sendMessage = async (req, res) => {
+    console.log('BODY:', req.body, 'FILE:', req.file?.originalname);
     const { conversationId } = req.params;
     const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
+    let uploadStarted = false;
 
-    if (!text) {
-        throw new customApiError(400, 'Message cannot be empty');
+    try {
+        if (!text && !req.file) {
+            throw new customApiError(400, 'Please send something');
+        }
+        if (text.length > 2000) {
+            throw new customApiError(400, 'Message is too long');
+        }
+
+        const found = await checkConversationAccess(conversationId, req.user._id);
+
+        let attachment = null;
+        if (req.file) {
+            uploadStarted = true;
+            const response = await uploadOnCloudinary(req.file.path);
+            if (!response) {
+                throw new customApiError(502, 'File upload failed');
+            }
+            attachment = {
+                url: response.secure_url,
+                publicId: response.public_id,
+                kind: req.file.mimetype.startsWith('image/') ? 'image' : 'file',
+                name: req.file.originalname,
+                size: req.file.size,
+                mimeType: req.file.mimetype
+            };
+        }
+
+        const created = await saveAndDeliverMessage({
+            attachment,
+            conversation: found,
+            senderId: req.user._id,
+            text,
+            io: req.app.get('io')
+        });
+
+        return res.status(201).json(created);
+    } finally {
+        if (req.file && !uploadStarted && fs.existsSync(req.file.path)) {
+            await fs.promises.unlink(req.file.path);
+        }
     }
-    if (text.length > 2000) {
-        throw new customApiError(400, 'Message is too long');
-    }
-
-    const found = await checkConversationAccess(conversationId, req.user._id);
-
-    const created = await Message.create({
-        conversation: found._id,
-        sender: req.user._id,
-        text,
-        readBy:[req.user._id]
-    });
-
-    found.lastMessage = created._id;
-    await found.save();
-indexMessage(created);
-    await created.populate('sender', 'username avatar');
-
- // Get Socket.IO instance
-    const io = req.app.get('io');
-
-    // Find participants except sender
-    const otherParticipants = found.participants.filter(
-        (p) => String(p) !== String(req.user._id)
-    );
-
-    // Emit message to each receiver's personal room
-//This sends the saved and populated message to the receiver's personal room.
-    otherParticipants.forEach((participantId) => {
-        io.to(`user:${participantId}`).emit('message:new', created);
-    });
-
-
-    return res.status(201).json(created);
 };
 
 const markMessagesRead = async (req, res) => {

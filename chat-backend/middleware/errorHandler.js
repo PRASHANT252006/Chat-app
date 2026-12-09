@@ -56,7 +56,13 @@ const errorHandlerMiddleware = (err, req, res, next) => {
             message: "Token is not active yet"
         });
     }
-
+if (err.name === "MulterError") {
+    const tooLarge = err.code === "LIMIT_FILE_SIZE";
+    return res.status(tooLarge ? 413 : 400).json({
+        success: false,
+        message: tooLarge ? "File must be 10 MB or smaller" : "Invalid file upload"
+    });
+}
     // Missing Mongoose Model
     if (err.name === "MissingSchemaError") {
         console.error(err);

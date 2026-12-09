@@ -1,5 +1,7 @@
 /node_modules
 /.env
 /text.md
+/text1.md
+
 image.png
 rateLimit1.js

@@ -14,13 +14,37 @@ const messageSchema = new mongoose.Schema(
     },
     text: {
       type: String,
-      required: true,
-      trim: true
+      default: '',
     },
     readBy:[{
 type:mongoose.Schema.Types.ObjectId,
 ref:'user'
-  }]
+  }],
+ attachment: {
+    url: {
+        type: String,
+        default: ''
+    },
+    publicId: {
+        type: String,
+        default: ''
+    },
+    kind: {
+        type: String,
+        enum: ['image', 'file']
+    },
+    name: {
+        type: String,
+        default: ''
+    },
+    size: {
+        type: Number
+    },
+    mimeType: {
+        type: String,
+        default: ''
+    }
+}
   },
   { timestamps: true }
 )

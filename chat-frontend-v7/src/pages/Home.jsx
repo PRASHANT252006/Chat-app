@@ -10,6 +10,7 @@ import {
   refreshAccessRequest,
 } from "../api.js";
 import { socket } from "../socket.js";
+import { previewText } from "../messageUtils.js";
 
 const Home = () => {
   const { user, clearUser } = useAuth();
@@ -198,7 +199,7 @@ const Home = () => {
       return {
         id: c._id,
         other,
-        lastText: c.lastMessage?.text || "No messages yet",
+        lastText: previewText(c.lastMessage),
         unread: c.unreadCount || 0,
         online: other ? onlineIds.has(String(other._id)) : false,
         typing: Boolean(typingMap[c._id]),

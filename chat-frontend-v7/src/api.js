@@ -86,12 +86,20 @@ export const createConversationRequest = (receiverId) =>
 export const getMessagesRequest = (conversationId) =>
   request(`/getMessage/${conversationId}`);
 
-export const sendMessageRequest = (conversationId, text) =>
-  request(`/sendMessage/${conversationId}`, {
+export const sendMessageRequest = (conversationId, text, file) => {
+  const path = `/uploadChatFile/${conversationId}`;
+  if (file) {
+    const formData = new FormData();
+    formData.append("text", text);
+    formData.append("file", file);
+    return request(path, { method: "POST", body: formData });
+  }
+  return request(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text }),
   });
+};
 
 export const refreshAccessRequest = () => refreshAccess();
 

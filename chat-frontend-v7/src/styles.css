@@ -550,3 +550,109 @@ button.tab.active {
   outline: 3px solid #facc15;
   outline-offset: 2px;
 }
+
+button.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 12px;
+}
+
+button.icon-btn:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--blue);
+}
+
+.msg-image {
+  display: block;
+  max-width: 260px;
+  max-height: 260px;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.file-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+  text-decoration: none;
+}
+
+.msg.mine .file-card {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.file-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.file-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.file-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.file-info span {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.attach-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+
+.attach-preview img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.attach-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.attach-error {
+  margin: 0;
+  padding: 8px 24px;
+}
